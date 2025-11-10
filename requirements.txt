@@ -1,4 +1,5 @@
 openai>=1.51.0,<2.0.0
+anthropic>=0.39.0
 python-dotenv>=1.0.1,<2.0.0
 faiss-cpu>=1.7.4
 tiktoken>=0.7.0
@@ -10,12 +11,5 @@ unidiff>=0.7.5
 GitPython>=3.1.43
 pyyaml>=6.0.2
 numpy>=1.24.0
-colorama
-faiss-cpu
-openai
-python-dotenv
-rapidfuzz
-rich
-tiktoken
-typer[all]
 streamlit
+anthropic

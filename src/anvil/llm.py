@@ -112,3 +112,6 @@ class LLM:
             max_tokens=max_tokens,
         )
         return resp.choices[0].message.content
+    
+    def chat(self, messages: List[Dict], max_tokens: int = 1024, temperature: float = 0.2) -> str:
+        return self.complete(messages, max_tokens, temperature)

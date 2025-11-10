@@ -12,6 +12,7 @@ from anvil.llm import LLM
 from anvil.indexer import CodeIndex
 from anvil.patcher import Patcher
 from anvil.tools.registry import RepositoryAnalyzer
+from anvil.settings import Settings
 
 st.set_page_config(
     page_title="ANVIL - Local Code Refiner",
@@ -19,10 +20,17 @@ st.set_page_config(
     layout="wide"
 )
 
-@st.cache_resource
-def initialize_anvil(repo_path: str):
-    """Initialize ANVIL components (cached)"""
-    llm = LLM()
+def initialize_anvil(repo_path: str, settings: Settings):
+    """Initialize ANVIL components"""
+    provider = settings.get_provider()
+    config = settings.get_provider_config(provider)
+    
+    try:
+        llm = LLM(provider=provider, config=config)
+    except Exception as e:
+        st.error(f"Failed to initialize LLM: {e}")
+        llm = LLM(provider="mock", config={})
+    
     indexer = CodeIndex(repo_path)
     indexer.build()
     patcher = Patcher(repo_path)
@@ -36,9 +44,121 @@ def main():
     
     repo_path = os.getenv("REPL_HOME", ".")
     
-    with st.spinner("Initializing ANVIL..."):
-        llm, indexer, patcher, analyzer = initialize_anvil(repo_path)
+    if "settings" not in st.session_state:
+        st.session_state.settings = Settings()
     
+    settings = st.session_state.settings
+    
+    if "initialized" not in st.session_state or st.session_state.get("settings_changed", False):
+        with st.spinner("Initializing ANVIL..."):
+            llm, indexer, patcher, analyzer = initialize_anvil(repo_path, settings)
+            st.session_state.llm = llm
+            st.session_state.indexer = indexer
+            st.session_state.patcher = patcher
+            st.session_state.analyzer = analyzer
+            st.session_state.initialized = True
+            st.session_state.settings_changed = False
+    
+    llm = st.session_state.llm
+    indexer = st.session_state.indexer
+    patcher = st.session_state.patcher
+    analyzer = st.session_state.analyzer
+    
+    with st.sidebar.expander("⚙️ Settings", expanded=False):
+        st.subheader("LLM Provider")
+        
+        provider = st.selectbox(
+            "Select Provider",
+            options=["local", "openai", "anthropic", "custom"],
+            index=["local", "openai", "anthropic", "custom"].index(settings.get_provider()),
+            help="Local: LM Studio | OpenAI/Anthropic: API-based"
+        )
+        
+        provider_config = settings.get_provider_config(provider)
+        
+        if provider == "local":
+            st.info("🏠 Local LLM via LM Studio")
+            base_url = st.text_input("Base URL", value=provider_config.get("base_url", "http://localhost:1234/v1"))
+            model = st.text_input("Model", value=provider_config.get("model", "gpt-oss-20b"))
+            api_key = st.text_input("API Key", value=provider_config.get("api_key", "lm-studio"))
+            
+            if st.button("Save Local Settings"):
+                settings.set_provider("local")
+                settings.update_provider_config("local", {
+                    "base_url": base_url,
+                    "model": model,
+                    "api_key": api_key
+                })
+                st.session_state.settings_changed = True
+                st.success("Settings saved! Reinitializing...")
+                st.rerun()
+        
+        elif provider == "openai":
+            st.info("🌐 OpenAI API")
+            api_key = st.text_input("API Key", type="password", value=provider_config.get("api_key", ""))
+            model = st.selectbox(
+                "Model",
+                options=["gpt-4o", "gpt-4o-mini", "gpt-4-turbo", "gpt-3.5-turbo"],
+                index=0 if provider_config.get("model", "gpt-4o-mini") not in ["gpt-4o", "gpt-4o-mini", "gpt-4-turbo", "gpt-3.5-turbo"] else ["gpt-4o", "gpt-4o-mini", "gpt-4-turbo", "gpt-3.5-turbo"].index(provider_config.get("model", "gpt-4o-mini"))
+            )
+            
+            if st.button("Save OpenAI Settings"):
+                if not api_key:
+                    st.error("API Key is required for OpenAI")
+                else:
+                    settings.set_provider("openai")
+                    settings.update_provider_config("openai", {
+                        "api_key": api_key,
+                        "model": model,
+                        "base_url": "https://api.openai.com/v1"
+                    })
+                    st.session_state.settings_changed = True
+                    st.success("Settings saved! Reinitializing...")
+                    st.rerun()
+        
+        elif provider == "anthropic":
+            st.info("🧠 Anthropic API")
+            api_key = st.text_input("API Key", type="password", value=provider_config.get("api_key", ""))
+            model = st.selectbox(
+                "Model",
+                options=["claude-3-5-sonnet-20241022", "claude-3-opus-20240229", "claude-3-sonnet-20240229", "claude-3-haiku-20240307"],
+                index=0 if provider_config.get("model", "claude-3-5-sonnet-20241022") not in ["claude-3-5-sonnet-20241022", "claude-3-opus-20240229", "claude-3-sonnet-20240229", "claude-3-haiku-20240307"] else ["claude-3-5-sonnet-20241022", "claude-3-opus-20240229", "claude-3-sonnet-20240229", "claude-3-haiku-20240307"].index(provider_config.get("model", "claude-3-5-sonnet-20241022"))
+            )
+            
+            if st.button("Save Anthropic Settings"):
+                if not api_key:
+                    st.error("API Key is required for Anthropic")
+                else:
+                    settings.set_provider("anthropic")
+                    settings.update_provider_config("anthropic", {
+                        "api_key": api_key,
+                        "model": model
+                    })
+                    st.session_state.settings_changed = True
+                    st.success("Settings saved! Reinitializing...")
+                    st.rerun()
+        
+        elif provider == "custom":
+            st.info("🔧 Custom OpenAI-compatible API")
+            base_url = st.text_input("Base URL", value=provider_config.get("base_url", ""))
+            model = st.text_input("Model", value=provider_config.get("model", ""))
+            api_key = st.text_input("API Key", type="password", value=provider_config.get("api_key", ""))
+            
+            if st.button("Save Custom Settings"):
+                if not base_url:
+                    st.error("Base URL is required")
+                else:
+                    settings.set_provider("custom")
+                    settings.update_provider_config("custom", {
+                        "base_url": base_url,
+                        "model": model,
+                        "api_key": api_key or "custom"
+                    })
+                    st.session_state.settings_changed = True
+                    st.success("Settings saved! Reinitializing...")
+                    st.rerun()
+    
+    st.sidebar.markdown("---")
     st.sidebar.header("📋 Detected Capabilities")
     available_tools = analyzer.available_tools
     if available_tools:
@@ -49,6 +169,8 @@ def main():
         st.sidebar.info("No languages detected")
     
     st.sidebar.markdown("---")
+    current_provider = settings.get_provider()
+    st.sidebar.markdown(f"**LLM Provider:** {current_provider.upper()}")
     st.sidebar.markdown(f"**Indexed chunks:** {len(indexer.store)}")
     
     tab1, tab2, tab3 = st.tabs(["💬 Chat", "🔍 Review", "📊 Status"])
