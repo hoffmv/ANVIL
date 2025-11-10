@@ -18,3 +18,4 @@ rapidfuzz
 rich
 tiktoken
 typer[all]
+streamlit
