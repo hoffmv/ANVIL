@@ -4,41 +4,48 @@
 ANVIL is a local code refiner that hardens any codebase into a working product. It works with LM Studio's `gpt-oss-20b` model for AI-powered code analysis and patching. The tool provides intelligent repository indexing, semantic search, patch generation, and automated testing.
 
 ## Project State
-**Status**: Initial MVP complete  
+**Status**: Web application MVP complete  
 **Date**: November 10, 2025  
 **Mode**: Mock mode (for Replit development)
+**Interface**: Streamlit web application
 
 ## Recent Changes
-- Created complete project structure with modular architecture
-- Implemented core LLM client with mock/local mode support
-- Built FAISS-based vector indexing for semantic code search
-- Added token-aware text chunking with tiktoken
-- Implemented git-based patcher for safe diff application
-- Created CLI tools: agent (index/auto-fix) and chat interfaces
-- Added comprehensive documentation and configuration files
+- **Transformed into web application** using Streamlit for browser-based access
+- Built comprehensive multi-language registry supporting 40+ file types
+- Added intelligent tool detection for 25+ languages (Python, JS/TS, Go, Rust, Java, etc.)
+- Implemented cross-platform command execution (Windows + POSIX support)
+- Created interactive web UI with Chat, Review, and Status tabs
+- Enhanced agent with registry-driven lint/test/build validation pipeline
+- Added /review command for static analysis
+- Improved capabilities detection banner showing available languages/tools
 
 ## Project Architecture
 
 ### Core Components
+- **web_app.py**: Streamlit web interface with chat, review, and status tabs
 - **llm.py**: LLM client supporting mock mode (Replit) and local mode (LM Studio)
 - **indexer.py**: FAISS vector search over repository code and documentation
 - **chunker.py**: Token-aware text splitting with configurable overlap
 - **patcher.py**: Safe unified diff application with git integration
 - **agent.py**: Main orchestrator for index and auto-fix workflows
-- **chat.py**: Interactive chat interface for code refinement
-- **tools/test_tools.py**: pytest integration for test automation
+- **chat.py**: CLI chat interface for code refinement
+- **tools/registry.py**: Multi-language detection and tool mapping (40+ file types)
+- **tools/run_tools.py**: Cross-platform command execution
 
 ### Directory Structure
 ```
 ANVIL/
 ├── src/anvil/          # Core Python package
+│   ├── web_app.py      # Streamlit web interface
 │   ├── agent.py        # CLI orchestrator
-│   ├── chat.py         # Interactive chat
+│   ├── chat.py         # CLI chat interface
 │   ├── llm.py          # LLM client
 │   ├── indexer.py      # Vector search
 │   ├── chunker.py      # Text chunking
 │   ├── patcher.py      # Git patching
 │   └── tools/          # Tooling integrations
+│       ├── registry.py # Language/tool detection
+│       └── run_tools.py# Command execution
 ├── requirements.txt    # Python dependencies
 ├── pyproject.toml      # Project metadata
 ├── .env.example        # Configuration template
@@ -46,27 +53,32 @@ ANVIL/
 ```
 
 ## Key Features
-1. **Dual Mode Operation**: Mock mode for testing, local mode for LM Studio
-2. **Semantic Search**: FAISS-powered vector indexing of codebases
-3. **Smart Chunking**: Token-aware text splitting with overlap
-4. **Safe Patching**: Git-integrated unified diff application
-5. **Test Automation**: Integrated pytest execution and validation
-6. **CLI Tools**: Index, auto-fix, and chat commands
+1. **Web Application**: Browser-based interface with Streamlit (accessible via Preview tab)
+2. **Multi-Language Support**: 40+ file types across 25+ languages
+3. **Intelligent Tool Detection**: Automatically finds linters, test runners, build tools
+4. **Semantic Search**: FAISS-powered vector indexing of codebases
+5. **Interactive Chat**: Ask questions and refine code through conversational interface
+6. **Static Analysis**: /review command runs linters and AI code review
+7. **Registry-Driven Validation**: Automatic lint/test/build after patches
+8. **Cross-Platform**: Works on Windows and POSIX systems
 
 ## Usage
 
-### Index a Repository
-```bash
-python -m anvil.agent --repo . index
-```
+### Web Interface (Recommended)
+Click the **Preview** tab in Replit or press the **Run** button to launch the web app. The interface provides:
+- **Chat Tab**: Conversational code refinement
+- **Review Tab**: Static analysis and linting
+- **Status Tab**: Repository metrics and detected capabilities
 
-### Chat with Codebase
+### CLI Mode (Advanced)
 ```bash
+# Chat interface
 python -m anvil.chat --repo .
-```
 
-### Auto-fix Workflow
-```bash
+# Index repository
+python -m anvil.agent --repo . index
+
+# Auto-fix workflow
 python -m anvil.agent --repo . --objective "improve code quality" auto
 ```
 
@@ -77,6 +89,7 @@ python -m anvil.agent --repo . --objective "improve code quality" auto
 
 ## Dependencies
 - Python 3.11+
+- **streamlit** (web interface)
 - openai (LM Studio client)
 - faiss-cpu (vector search)
 - tiktoken (token counting)
