@@ -1,0 +1,148 @@
+Upgrade ANVIL so it can expertly review, refactor, and fix code across a very broad set of languages and file types, then validate changes via appropriate linters/test/build commands when available. All changes must be emitted as unified diff patches and auto-applied on a dedicated Git branch with a clear, human-readable report of what changed and why.
+
+Core behaviors
+
+Ingest & Understand
+
+Index the repo (code + docs + configs).
+
+Infer project intent from README, package manifests, CI files, and test suites.
+
+Use chunking + retrieval so requests never exceed context limits.
+
+Expert Review & Patch
+
+For any user objective, produce a minimal, correct unified diff (no prose around it).
+
+Apply the patch on branch anvil/fix-auto, commit, and summarize the change (separate from the diff).
+
+Validate (run what exists; skip gracefully if tools aren’t present)
+
+Linters/formatters → attempt to auto-fix.
+
+Unit tests/e2e tests → run and capture logs.
+
+Build/bundle checks for frontends/backends.
+
+Report pass/fail and iterate once if tests fail (generate a second diff).
+
+Modes
+
+In Replit: ANVIL_LLM_MODE=mock (deterministic mock completions; no external calls).
+
+After export to local PC: ANVIL_LLM_MODE=local with an OpenAI-compatible local endpoint.
+
+Language & file-type coverage (implement a pluggable registry)
+Create src/anvil/tools/registry.py that maps file extensions to analyzers/linters/build/test commands. Detect tools by presence of config files/binaries. At minimum support:
+
+General/Web: .html, .htm, .css, .scss, .sass, .less, .js, .jsx, .mjs, .cjs, .ts, .tsx, .json, .jsonc, .yaml, .yml, .toml, .ini, .xml, .graphql, .gql, .md, .rst, .csv, .tsv, .env, .editorconfig
+
+Python: .py, .ipynb
+
+C/C++: .c, .cc, .cpp, .cxx, .h, .hpp
+
+C#/.NET: .cs, .csproj, .sln
+
+Java/Kotlin/Scala: .java, .kt, .kts, .scala, .sbt, pom.xml, build.gradle, build.gradle.kts
+
+Go: .go
+
+Rust: .rs, Cargo.toml
+
+Swift/Obj-C: .swift, .m, .mm, .xcodeproj (presence only)
+
+PHP: .php, composer.json
+
+Ruby: .rb, Gemfile
+
+Elixir/Erlang: .ex, .exs, .erl
+
+Dart/Flutter: .dart, pubspec.yaml
+
+R/Lua/Perl/Haskell: .r, .lua, .pl, .hs, stack.yaml, cabal.project
+
+Shell/Docs/Infra: .sh, .bash, .zsh, .ps1, Dockerfile, docker-compose.yml, Makefile, CMakeLists.txt, Vagrantfile, Procfile
+
+Cloud/Infra-as-Code: Terraform (.tf, .tfvars), Ansible (ansible.cfg, playbooks), Kubernetes (k8s/*.yaml), Helm (Chart.yaml, templates), OpenAPI/Swagger (openapi.yaml, swagger.yaml), .proto (gRPC/Protobuf)
+
+Tool detection & commands (run if present; otherwise skip)
+
+Python: ruff check --fix, black ., mypy (if conf), pytest -q
+
+Node/JS/TS: npm ci || pnpm i || yarn, eslint . --fix, prettier -w ., npm test -s, npm run build -s
+
+Go: go fmt ./..., go vet ./..., go test ./...
+
+Rust: cargo fmt, cargo clippy -- -D warnings, cargo test
+
+Java: mvn -q -DskipTests=false test or ./gradlew test (if wrapper found)
+
+C/C++: try cmake && cmake --build . && ctest or make && make test if files exist
+
+C#: dotnet restore, dotnet build -warnaserror, dotnet test
+
+PHP: composer install, php -l **/*.php, vendor/bin/phpunit (if configured)
+
+Ruby: bundle install, rubocop -A, rspec
+
+Dart: dart format ., dart analyze, dart test
+
+Terraform: terraform fmt -recursive, terraform validate
+
+Kubernetes: kubectl kustomize or kubeval if available (optional)
+
+YAML/JSON: schema validation if schemas found; otherwise lint w/ a lightweight parser
+
+Code changes required
+
+registry: new src/anvil/tools/registry.py with:
+
+detect_repo_capabilities() → returns available toolchain per language.
+
+lint_commands(), test_commands(), build_commands() → lists of shell commands per detected stack.
+
+run_tools.py: add run_many(commands: list[str]) to execute sequentially and collate outputs.
+
+agent.py:
+
+After patch apply, call registry-driven lint → test → build sequence.
+
+If tests fail, prompt once for minimal follow-up diff and re-apply.
+
+Always print a final summary: changed files, linters run, tests summary, build summary.
+
+llm.py: unchanged API; keep mock vs local modes.
+
+chat.py: add a /review command that triggers cross-repo static analysis and a suggested patch plan (no diff, just findings) before the user asks for a specific change.
+
+.replit / run: set the Run button to python -m anvil.chat --repo ..
+
+Strict output rules for patch generation
+
+When asked to change code, return only a unified diff (starting with ---/+++) with correct relative paths.
+
+No commentary in the diff response.
+
+Summaries/logs are printed by ANVIL after applying the diff.
+
+Acceptance criteria
+
+I can enter an objective like:
+Improve accessibility: add aria-labels to interactive elements, fix color contrast in CSS, and ensure build passes.
+ANVIL should: index → propose unified diff(s) → apply on branch → run detected linters/tests/build → print a pass/fail report.
+
+Works on mixed repos (e.g., Python backend + React frontend).
+
+Skips gracefully where tools aren’t present and still delivers diffs where possible.
+
+Single-message user prompts in chat lead to correct, minimal diffs.
+
+Deliverables
+
+Implement registry.py, update run_tools.py, agent.py, chat.py.
+
+Add .replit so Run opens chat mode.
+
+Provide a short “Capabilities Detected” banner at startup listing which stacks are active in the repo.
+
+Keep the code clean and documented.

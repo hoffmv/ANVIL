@@ -16,15 +16,15 @@ author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "workflow.run"
-args = "anvil-demo"
+args = "anvil-chat"
 
 [[workflows.workflow]]
-name = "anvil-demo"
+name = "anvil-chat"
 author = "agent"
-
-[workflows.workflow.metadata]
-outputType = "console"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "python -m anvil.agent index --repo ."
+args = "python -m anvil.chat --repo ."
+
+[workflows.workflow.metadata]
+outputType = "console"
