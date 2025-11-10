@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "anvil-local-refiner"
+version = "0.1.0"
+description = "Local code refiner agent running on LM Studio gpt-oss-20b"
+requires-python = ">=3.11"
+
+[project.scripts]
+anvil-agent = "anvil.agent:app"
+anvil-chat = "anvil.chat:app"
