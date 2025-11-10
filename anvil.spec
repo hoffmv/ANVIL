@@ -7,7 +7,10 @@ from pathlib import Path
 block_cipher = None
 
 # Collect all data files
-datas = []
+datas = [
+    # Include .streamlit config if it exists
+    # Add any future data assets here
+]
 
 # Analysis: Find all Python files and dependencies
 a = Analysis(

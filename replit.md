@@ -10,6 +10,7 @@ ANVIL is a local code refiner that hardens any codebase into a working product. 
 **Interface**: Streamlit web application
 
 ## Recent Changes
+- **Created Windows installer package** using PyInstaller + Inno Setup for standalone distribution
 - **Transformed into web application** using Streamlit for browser-based access
 - Built comprehensive multi-language registry supporting 40+ file types
 - Added intelligent tool detection for 25+ languages (Python, JS/TS, Go, Rust, Java, etc.)
@@ -18,6 +19,8 @@ ANVIL is a local code refiner that hardens any codebase into a working product. 
 - Enhanced agent with registry-driven lint/test/build validation pipeline
 - Added /review command for static analysis
 - Improved capabilities detection banner showing available languages/tools
+- Added multi-provider LLM support (Local, OpenAI, Anthropic, Custom)
+- Created persistent settings system with UI configuration
 
 ## Project Architecture
 
@@ -121,13 +124,29 @@ ANVIL provides a Settings menu in the web interface to configure your LLM provid
 - typer, rich (CLI/UI)
 - rapidfuzz (fuzzy matching)
 
-## Export Path
+## Export and Distribution
+
+### For End Users (Windows Installer)
+1. Build installer on Windows: `python build_installer.py`
+2. Distribute `ANVIL-Setup-1.0.0.exe` to users
+3. Users double-click to install
+4. ANVIL launches with web UI, configure LLM in Settings
+5. No Python installation required
+
+### For Developers (From Source)
 1. Develop and test in Replit (mock mode)
 2. Commit and push to GitHub
 3. Clone to local PC
-4. Set ANVIL_LLM_MODE=local
-5. Connect to LM Studio server
-6. Run with full AI capabilities
+4. Install dependencies: `pip install -r requirements.txt`
+5. Launch: `streamlit run src/anvil/web_app.py --server.port 5000`
+6. Configure LLM provider via Settings UI
+
+### Building Windows Installer
+See [BUILD_INSTALLER.md](BUILD_INSTALLER.md) for complete instructions:
+- Requires PyInstaller and Inno Setup
+- Creates standalone executable (~500MB)
+- Bundles all dependencies
+- No Python installation needed on target machines
 
 ## User Preferences
 - Clean, modular architecture following spec
