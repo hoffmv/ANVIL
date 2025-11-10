@@ -6,11 +6,14 @@
 
 ## Features
 
-- **100% Local**: Runs against LM Studio (`gpt-oss-20b`) with OpenAI-compatible API
+- **Web Interface**: Browser-based UI with Streamlit for easy access
+- **Multi-Provider LLM Support**: Local (LM Studio), OpenAI, Anthropic, or custom APIs
+- **Multi-Language Support**: 40+ file types across 25+ languages
 - **Repository Indexing**: FAISS-based vector search over code and documentation
 - **Intelligent Patching**: Apply unified diff patches with git integration
 - **Test Integration**: Automatic pytest execution and validation
 - **Chat Interface**: Interactive refinement and objective setting
+- **Windows Installer**: One-click installation for easy distribution
 - **Mock Mode**: Test and develop without LLM (perfect for Replit)
 
 ## Architecture
@@ -140,13 +143,33 @@ See `.env.example` for all configuration options:
 - Full AI-powered code refinement
 - Requires local LLM server
 
-## Export to PC
+## Installation Options
 
+### Option 1: Windows Installer (Recommended for End Users)
+
+**For users who want a simple one-click installation:**
+
+1. Download `ANVIL-Setup-1.0.0.exe` from the releases page
+2. Double-click to install
+3. Launch ANVIL from the Start Menu or Desktop
+4. Configure your LLM provider in Settings
+
+**No Python or dependencies required!** The installer includes everything.
+
+See [BUILD_INSTALLER.md](BUILD_INSTALLER.md) for building your own installer.
+
+### Option 2: From Source (For Developers)
+
+**From Replit:**
 1. Push from Replit to GitHub
 2. Clone on your PC
-3. Set `ANVIL_LLM_MODE=local` in `.env`
-4. Start LM Studio server
-5. Run ANVIL commands
+3. Install dependencies: `pip install -r requirements.txt`
+4. Launch web interface: `streamlit run src/anvil/web_app.py --server.port 5000`
+
+**From GitHub:**
+1. Clone the repository
+2. Install dependencies: `pip install -r requirements.txt`
+3. Launch web interface: `streamlit run src/anvil/web_app.py --server.port 5000`
 
 ## Notes
 
@@ -155,9 +178,26 @@ See `.env.example` for all configuration options:
 - If tests fail after a patch, iterate with refined objectives
 - Works with any language that has proper file extensions
 
+## Distribution
+
+### Building Windows Installer
+
+To create a Windows installer for distribution:
+
+```bash
+# Install build dependencies
+pip install pyinstaller
+
+# Run automated build script
+python build_installer.py
+```
+
+This creates `dist/installer/ANVIL-Setup-1.0.0.exe` that can be distributed to users.
+
+For detailed build instructions, see [BUILD_INSTALLER.md](BUILD_INSTALLER.md).
+
 ## Future Enhancements
 
-- Web UI (FastAPI + React)
 - Advanced linting tools (ruff, eslint, mypy)
 - Playwright smoke tests
 - Map-reduce reasoning for large codebases
