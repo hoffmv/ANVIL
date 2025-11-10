@@ -20,23 +20,28 @@ st.set_page_config(
     layout="wide"
 )
 
-def initialize_anvil(repo_path: str, settings: Settings):
-    """Initialize ANVIL components"""
-    provider = settings.get_provider()
-    config = settings.get_provider_config(provider)
-    
-    try:
-        llm = LLM(provider=provider, config=config)
-    except Exception as e:
-        st.error(f"Failed to initialize LLM: {e}")
-        llm = LLM(provider="mock", config={})
-    
+@st.cache_resource
+def initialize_repo_components(repo_path: str):
+    """Initialize repo-dependent components (cached)"""
     indexer = CodeIndex(repo_path)
     indexer.build()
     patcher = Patcher(repo_path)
     analyzer = RepositoryAnalyzer(repo_path)
     analyzer.detect_repo_capabilities()
-    return llm, indexer, patcher, analyzer
+    return indexer, patcher, analyzer
+
+def initialize_llm(settings: Settings):
+    """Initialize LLM based on current settings"""
+    provider = settings.get_provider()
+    config = settings.get_provider_config(provider)
+    
+    try:
+        llm = LLM(provider=provider, config=config)
+        return llm
+    except Exception as e:
+        st.error(f"Failed to initialize LLM ({provider}): {e}")
+        st.warning("Falling back to mock mode")
+        return LLM(provider="mock", config={})
 
 def main():
     st.title("🔨 ANVIL - Local Code Refiner")
@@ -49,20 +54,15 @@ def main():
     
     settings = st.session_state.settings
     
-    if "initialized" not in st.session_state or st.session_state.get("settings_changed", False):
-        with st.spinner("Initializing ANVIL..."):
-            llm, indexer, patcher, analyzer = initialize_anvil(repo_path, settings)
-            st.session_state.llm = llm
-            st.session_state.indexer = indexer
-            st.session_state.patcher = patcher
-            st.session_state.analyzer = analyzer
-            st.session_state.initialized = True
-            st.session_state.settings_changed = False
+    with st.spinner("Initializing ANVIL..."):
+        indexer, patcher, analyzer = initialize_repo_components(repo_path)
     
-    llm = st.session_state.llm
-    indexer = st.session_state.indexer
-    patcher = st.session_state.patcher
-    analyzer = st.session_state.analyzer
+    if "llm" not in st.session_state or st.session_state.get("settings_changed", False):
+        llm = initialize_llm(settings)
+        st.session_state.llm = llm
+        st.session_state.settings_changed = False
+    else:
+        llm = st.session_state.llm
     
     with st.sidebar.expander("⚙️ Settings", expanded=False):
         st.subheader("LLM Provider")
@@ -192,8 +192,8 @@ def main():
             
             with st.chat_message("assistant"):
                 with st.spinner("Analyzing..."):
-                    context_results = indexer.search(prompt, top_k=8)
-                    context = "\n\n".join([r["text"] for r in context_results])
+                    context_results = indexer.search(prompt, k=8)
+                    context = "\n\n".join([r[2] for r in context_results])
                     
                     analysis_prompt = f"""You are ANVIL, a code refining assistant.
 
@@ -226,7 +226,7 @@ Provide a concise analysis and suggest specific changes. If a patch is needed, d
                         for lint_cmd in cap.lint_commands:
                             tool_name = lint_cmd.split()[0]
                             if tool_name in tools or not tools:
-                                results = run_many([lint_cmd], cwd=repo_path)
+                                results = run_many([(cap.language, lint_cmd)], cwd=repo_path)
                                 for r in results:
                                     review_results.append({
                                         "language": cap.language,
@@ -243,8 +243,8 @@ Provide a concise analysis and suggest specific changes. If a patch is needed, d
                 else:
                     st.info("No linters available for detected languages")
                 
-                context_results = indexer.search("code quality issues bugs errors", top_k=10)
-                context = "\n\n".join([r["text"] for r in context_results])
+                context_results = indexer.search("code quality issues bugs errors", k=10)
+                context = "\n\n".join([r[2] for r in context_results])
                 
                 review_prompt = f"""You are ANVIL, a code review assistant.
 
