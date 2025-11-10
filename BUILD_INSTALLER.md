@@ -88,6 +88,13 @@ The installer includes:
    - **Anthropic**: Enter your API key
    - **Custom**: Configure custom OpenAI-compatible endpoint
 
+### Installation Location
+
+ANVIL is installed per-user (no admin privileges required):
+```
+C:\Users\YourName\AppData\Local\ANVIL\
+```
+
 ### Configuration Storage
 
 Settings are stored in:
@@ -202,16 +209,40 @@ To sign your installer:
 
 ## Testing the Installer
 
-Before distributing:
+### Smoke Test Checklist
 
-1. **Test on clean VM**: Install on Windows VM without Python
-2. **Verify all features**:
-   - Web UI launches correctly
-   - Settings persist across restarts
-   - All LLM providers work
-   - Repository indexing functions
-3. **Check shortcuts**: Desktop and Start Menu icons work
-4. **Test uninstall**: Verify clean removal
+Before distributing, validate on a clean Windows VM:
+
+**Installation:**
+- [ ] Installer runs without admin elevation
+- [ ] Installs to `%LOCALAPPDATA%\ANVIL\`
+- [ ] Creates Start Menu shortcuts
+- [ ] Creates Desktop icon (if selected)
+
+**First Launch:**
+- [ ] ANVIL.exe starts successfully
+- [ ] Web UI opens in default browser
+- [ ] Settings sidebar is accessible
+- [ ] No missing dependencies or import errors
+
+**Core Features:**
+- [ ] Can select LLM provider (Local/OpenAI/Anthropic/Custom)
+- [ ] Settings persist after restart
+- [ ] Repository indexing works
+- [ ] Chat interface is functional
+- [ ] Review tab executes correctly
+- [ ] Status tab shows capabilities
+
+**Uninstallation:**
+- [ ] Uninstaller runs successfully
+- [ ] Application directory is removed
+- [ ] Start Menu shortcuts are removed
+- [ ] User settings in `~/.anvil/` are preserved (optional cleanup)
+
+**Security:**
+- [ ] Config file has proper permissions (0o600)
+- [ ] API keys not visible in logs
+- [ ] No elevation prompts during normal operation
 
 ## Support
 
