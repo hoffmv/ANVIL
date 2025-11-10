@@ -83,9 +83,33 @@ python -m anvil.agent --repo . --objective "improve code quality" auto
 ```
 
 ## Configuration
-- **ANVIL_LLM_MODE**: Set to "mock" (default) or "local"
-- **LM_STUDIO_BASE_URL**: LM Studio server URL (local mode only)
-- **MODEL_ID**: Model name (default: gpt-oss-20b)
+
+### LLM Provider Settings (Web UI)
+ANVIL provides a Settings menu in the web interface to configure your LLM provider:
+
+**Available Providers:**
+1. **Local (Default)** - LM Studio with gpt-oss-20b
+   - Base URL: http://localhost:1234/v1
+   - Model: gpt-oss-20b (configurable)
+   
+2. **OpenAI** - Cloud API with API key
+   - Models: gpt-4o, gpt-4o-mini, gpt-4-turbo, gpt-3.5-turbo
+   
+3. **Anthropic** - Cloud API with API key
+   - Models: claude-3-5-sonnet, claude-3-opus, claude-3-sonnet, claude-3-haiku
+   
+4. **Custom** - Any OpenAI-compatible API
+   - Configure custom base URL and model
+
+**Settings Storage:**
+- Settings persist to `~/.anvil/config.json`
+- File permissions automatically set to 0o600 (user read/write only)
+- **Security Note**: API keys are stored in plaintext - rely on OS file permissions
+
+**Legacy Environment Variables:**
+- **ANVIL_LLM_MODE**: Set to "mock" or "local" (overridden by UI settings)
+- **LM_STUDIO_BASE_URL**: LM Studio server URL
+- **MODEL_ID**: Model name
 
 ## Dependencies
 - Python 3.11+

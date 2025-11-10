@@ -33,6 +33,13 @@ class Settings:
             config_dir = Path.home() / ".anvil"
             config_dir.mkdir(exist_ok=True)
             config_path = str(config_dir / "config.json")
+            
+            try:
+                os.chmod(config_dir, 0o700)
+                if os.path.exists(config_path):
+                    os.chmod(config_path, 0o600)
+            except Exception:
+                pass
         
         self.config_path = config_path
         self.data = self._load()
@@ -53,6 +60,10 @@ class Settings:
         try:
             with open(self.config_path, 'w') as f:
                 json.dump(self.data, f, indent=2)
+            try:
+                os.chmod(self.config_path, 0o600)
+            except Exception:
+                pass
         except Exception as e:
             print(f"Warning: Could not save settings: {e}")
     
